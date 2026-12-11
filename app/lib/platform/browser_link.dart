@@ -147,8 +147,16 @@ const _storeHosts = {
 };
 
 Future<void>? _storesLoad;
+DateTime? _storesAt;
 
-Future<void> loadStoreLinks() => _storesLoad ??= _readStores();
+/// read again if it failed or got old
+Future<void> loadStoreLinks() {
+  final at = _storesAt;
+  if (_storesLoad == null && (at == null || DateTime.now().difference(at) > const Duration(minutes: 10))) {
+    _storesLoad = _readStores().whenComplete(() => _storesLoad = null);
+  }
+  return _storesLoad ?? Future.value();
+}
 
 Future<void> _readStores() async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
@@ -161,6 +169,7 @@ Future<void> _readStores() async {
       for (final e in _storeHosts.entries)
         if (j[e.key] is String && (j[e.key] as String).startsWith(e.value)) e.key: j[e.key] as String,
     };
+    _storesAt = DateTime.now();
   } catch (_) {
     // offline, setup falls back to the folder steps
   } finally {
