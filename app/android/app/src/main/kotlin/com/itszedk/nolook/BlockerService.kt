@@ -71,14 +71,31 @@ class BlockerService : AccessibilityService() {
                 return
             }
         }
-        if (isBrowser(pkg) && checkAddress(pkg)) return
+        // url doesnt change on scroll, too slow to check every time anyway
+        if (isBrowser(pkg) && event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+            val now = SystemClock.uptimeMillis()
+            if (now - lastAddressCheck >= 120) {
+                lastAddressCheck = now
+                if (checkAddress(pkg)) return
+            } else if (!addressQueued) {
+                addressQueued = true
+                main.postAtTime({
+                    addressQueued = false
+                    lastAddressCheck = SystemClock.uptimeMillis()
+                    if (rootInActiveWindow?.packageName?.toString() == pkg) checkAddress(pkg)
+                }, lastAddressCheck + 120)
+            }
+        }
         covers.onEvent(event, pkg)
     }
+
+    private var lastAddressCheck = 0L
+    private var addressQueued = false
 
     override fun onInterrupt() {}
 
     override fun onDestroy() {
-        if (::covers.isInitialized) covers.clear()
+        if (::covers.isInitialized) covers.shutdown()
         super.onDestroy()
     }
 
