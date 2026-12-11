@@ -48,7 +48,7 @@ class Covers(private val service: AccessibilityService) {
     private var lastSkip = 0L
 
     companion object {
-        /** full screen video feeds, matches get swiped past instead of covered */
+        /** video feeds, swipe past matches (or cover, see Rules.coverVideos) */
         val videoFeeds = setOf(
             "com.zhiliaoapp.musically", "com.ss.android.ugc.trill", // TikTok
             "com.instagram.android", // Reels
@@ -285,8 +285,10 @@ class Covers(private val service: AccessibilityService) {
                 if (Rect.intersects(b, screen) || b.bottom < -screen.height() || b.top > screen.height() * 2) continue
             }
             val (block, matched) = Rules.blockForText(text) ?: continue
-            val (box, list, fullScreen) = container(n, screen.height())
-            val r = Rect().also { box.getBoundsInScreen(it) }
+            val (box, list, video) = container(n, screen.height())
+            val fullScreen = video != null
+            // cover mode: whole video
+            val r = if (video != null && Rules.coverVideos) Rect(video) else Rect().also { box.getBoundsInScreen(it) }
             if (r.width() < dp(24f) || r.height() < dp(16f)) continue
             if (list != null) {
                 // off screen posts only within a screen of their list
@@ -312,8 +314,9 @@ class Covers(private val service: AccessibilityService) {
 
     /**
      * Walks up to the list item so the whole post gets covered, not just the line.
+     * third one = video bounds if its a video feed
      */
-    private fun container(node: AccessibilityNodeInfo, screenHeight: Int): Triple<AccessibilityNodeInfo, Rect?, Boolean> {
+    private fun container(node: AccessibilityNodeInfo, screenHeight: Int): Triple<AccessibilityNodeInfo, Rect?, Rect?> {
         // nearest list = post container. lists further up can still tell us it's a video feed
         // (shorts have small lists of their own under the video)
         var item = node
@@ -331,7 +334,8 @@ class Covers(private val service: AccessibilityService) {
                 val full = list.height() >= screenHeight * .6 &&
                     r.height() >= list.height() * .9 && r.height() <= list.height() * 1.05 &&
                     r.width() >= list.width() * .9
-                if (full) return Triple(node, postList ?: list, true)
+                // clip to the feed, not the tiny list under it
+                if (full) return Triple(node, if (Rules.coverVideos) list else postList ?: list, r)
                 // only a nearby list decides the cover
                 if (post == null && depth < 12) {
                     post = item
@@ -342,7 +346,7 @@ class Covers(private val service: AccessibilityService) {
             p = p.parent
             depth++
         }
-        return Triple(post ?: node, postList, false)
+        return Triple(post ?: node, postList, null)
     }
 
     // ---------- applying a scan (main thread) ----------
@@ -360,7 +364,7 @@ class Covers(private val service: AccessibilityService) {
         val screen = screenRect()
 
         // video feeds: just swipe past it, once per video
-        if (scan.scope == null && pkg in videoFeeds) {
+        if (scan.scope == null && pkg in videoFeeds && !Rules.coverVideos) {
             val video = scan.hits.firstOrNull { it.fullScreen && it.id !in revealed && it.id !in skipped }
             // only mark skipped once it actually swiped
             if (video != null && skipNext(video.rect)) skipped.add(video.id)

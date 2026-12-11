@@ -30,6 +30,9 @@ object Rules {
         private set
     @Volatile var hungarian = false
         private set
+    /** video feeds: cover the video instead of swiping past it */
+    @Volatile var coverVideos = false
+        private set
 
     private fun file(context: Context) = File(context.filesDir, "android_rules.json")
 
@@ -50,6 +53,7 @@ object Rules {
             sayKeyword = it.optBoolean("sayKeyword", true)
             twoTapShow = it.optBoolean("twoClickReveal", false)
             hungarian = it.optString("lang") == "hu"
+            coverVideos = it.optBoolean("coverVideos", false)
         }
         val list = root.optJSONArray("blocks") ?: JSONArray()
         blocks = (0 until list.length()).map { i ->

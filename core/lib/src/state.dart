@@ -27,6 +27,7 @@ class Settings {
     this.weeklySummary = false,
     this.startWithSystem = true,
     this.guard = true,
+    this.coverVideos = false,
   });
 
   ThemeChoice theme;
@@ -45,6 +46,9 @@ class Settings {
 
   bool guard;
 
+  /// android video feeds: cover instead of swipe
+  bool coverVideos;
+
   Map<String, Object?> toJson() => {
         'theme': theme.name,
         'language': language.name,
@@ -58,6 +62,7 @@ class Settings {
         'weeklySummary': weeklySummary,
         'startWithSystem': startWithSystem,
         'guard': guard,
+        'coverVideos': coverVideos,
       };
 
   factory Settings.fromJson(Map<String, Object?>? j) {
@@ -76,6 +81,7 @@ class Settings {
       weeklySummary: j['weeklySummary'] as bool? ?? false,
       startWithSystem: j['startWithSystem'] as bool? ?? true,
       guard: j['guard'] as bool? ?? true,
+      coverVideos: j['coverVideos'] as bool? ?? false,
     );
   }
 }

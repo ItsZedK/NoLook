@@ -85,6 +85,14 @@ class SettingsPage extends StatelessWidget {
         _Opt(Symbols.label_rounded, tr('Say which keyword matched', 'Mutassa, melyik kulcsszó egyezett'),
             sub: tr('Turn off if even the keyword is a spoiler', 'Kapcsold ki, ha már a kulcsszó is spoiler'),
             control: NlSwitch(value: s.sayKeyword, onTap: () => set(() => s.sayKeyword = !s.sayKeyword))),
+        if (onAndroid)
+          _Opt(Symbols.smart_display_rounded, tr('Short videos', 'Rövid videók'),
+              sub: tr('On TikTok, Reels and Shorts', 'TikTokon, Reelsben és Shortsban'),
+              control: Seg<bool>(
+                options: [(false, tr('Skip them', 'Átugrás'), null), (true, tr('Cover them', 'Eltakarás'), null)],
+                value: s.coverVideos,
+                onChanged: (v) => set(() => s.coverVideos = v),
+              )),
       ]),
       _Group(tr('Notifications', 'Értesítések'), [
         _Opt(Symbols.notifications_rounded, tr('When a block unlocks', 'Ha egy tiltás feloldódik'),

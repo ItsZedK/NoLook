@@ -139,6 +139,7 @@ class BrowserRules {
           'blurStrength': state.settings.blurStrength.name,
           'twoClickReveal': state.settings.twoClickReveal,
           'sayKeyword': state.settings.sayKeyword,
+          'coverVideos': state.settings.coverVideos,
           'lang': currentLang.name,
           'language': state.settings.language.name,
         },
