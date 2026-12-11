@@ -1,9 +1,9 @@
 ﻿; The Windows installer. Built by tools/build_installer.sh from the Windows build folder.
 ; It installs for the current user only, so NoLook can update itself without asking for admin.
-; Run: ISCC /DAppVersion=0.1.0 /DSourceDir=<build folder> /DOutputDir=<where> nolook.iss
+; Run: ISCC /DAppVersion=0.2.0 /DSourceDir=<build folder> /DOutputDir=<where> nolook.iss
 
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.2.0"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\..\app\build\windows\x64\runner\Release"
