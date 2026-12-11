@@ -1,6 +1,7 @@
 #include "flutter_window.h"
 
 #include <optional>
+#include <string>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -27,8 +28,10 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
-  flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    this->Show();
+  // --hidden = stay in tray, otherwise it flashes
+  const bool hidden = std::wstring(::GetCommandLineW()).find(L"--hidden") != std::wstring::npos;
+  flutter_controller_->engine()->SetNextFrameCallback([this, hidden]() {
+    if (!hidden) this->Show();
   });
 
   // Flutter can complete the first frame before the "show window" callback is
