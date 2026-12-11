@@ -232,8 +232,8 @@ class _EditBlockPageState extends State<EditBlockPage> {
               locked
                   ? tr("Posts from these accounts don't get hidden by this block. It's locked, so accounts can be removed but not added.",
                       'Ezeknek a fiókoknak a posztjait ez a tiltás nem rejti el. Zárolva van, így fiókot törölhetsz, de nem adhatsz hozzá.')
-                  : tr("Posts from these accounts don't get hidden by this block, like a game studio's own account.",
-                      'Ezeknek a fiókoknak a posztjait ez a tiltás nem rejti el, például egy játékstúdió saját fiókjáét.'),
+                  : tr("Posts from these accounts don't get hidden by this block, like a game studio's own account. @name counts on every site, a link like x.com/name only on that site.",
+                      'Ezeknek a fiókoknak a posztjait ez a tiltás nem rejti el, például egy játékstúdió saját fiókjáét. Az @név minden oldalon számít, egy link, mint az x.com/név, csak azon az oldalon.'),
               style: body(13, color: context.nl.onSurfaceVariant, height: 1.4),
             ),
           ),

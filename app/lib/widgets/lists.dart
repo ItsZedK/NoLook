@@ -282,7 +282,7 @@ class _SiteEditorState extends State<SiteEditor> {
         NlField(
           label: widget.accounts ? tr('Add an account', 'Fiók hozzáadása') : tr('Add a site', 'Oldal hozzáadása'),
           icon: Symbols.add_rounded,
-          hint: widget.hint ?? (widget.accounts ? tr('e.g. x.com/username or @username', 'pl. x.com/username vagy @username') : tr('e.g. tiktok.com', 'pl. tiktok.com')),
+          hint: widget.hint ?? (widget.accounts ? tr('e.g. @username', 'pl. @username') : tr('e.g. tiktok.com', 'pl. tiktok.com')),
           controller: _ctl,
           onSubmitted: _add,
           fill: widget.fill,

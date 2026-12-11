@@ -217,7 +217,7 @@ class BlockPage extends StatelessWidget {
           text: locked
               ? tr("Posts from these accounts don't get hidden. It's locked, so accounts can be removed but not added.",
                   'Ezeknek a fiókoknak a posztjai nem lesznek elrejtve. Zárolva van, így fiókot törölhetsz, de nem adhatsz hozzá.')
-              : tr("Posts from these accounts don't get hidden.", 'Ezeknek a fiókoknak a posztjai nem lesznek elrejtve.'),
+              : tr("Posts from these accounts don't get hidden. @name counts on every site, a link like x.com/name only on that site.", 'Ezeknek a fiókoknak a posztjai nem lesznek elrejtve. Az @név minden oldalon számít, egy link, mint az x.com/név, csak azon az oldalon.'),
           child: SiteEditor(
             sites: b.allow,
             accounts: true,
