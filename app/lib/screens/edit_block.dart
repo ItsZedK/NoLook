@@ -225,6 +225,19 @@ class _EditBlockPageState extends State<EditBlockPage> {
           ),
           SubHead(Symbols.language_rounded, tr('Sites', 'Oldalak'), d.sites.length),
           SiteEditor(sites: d.sites, canRemove: !locked, onChanged: (s) => setState(() => d.sites = s)),
+          SubHead(Symbols.how_to_reg_rounded, tr('Allowed accounts', 'Engedélyezett fiókok'), d.allow.length),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              locked
+                  ? tr("Posts from these accounts don't get hidden by this block. It's locked, so accounts can be removed but not added.",
+                      'Ezeknek a fiókoknak a posztjait ez a tiltás nem rejti el. Zárolva van, így fiókot törölhetsz, de nem adhatsz hozzá.')
+                  : tr("Posts from these accounts don't get hidden by this block, like a game studio's own account.",
+                      'Ezeknek a fiókoknak a posztjait ez a tiltás nem rejti el, például egy játékstúdió saját fiókjáét.'),
+              style: body(13, color: context.nl.onSurfaceVariant, height: 1.4),
+            ),
+          ),
+          SiteEditor(sites: d.allow, accounts: true, canAdd: !locked, onChanged: (s) => setState(() => d.allow = s)),
           if (closesApps) ...[
           SubHead(Symbols.apps_rounded, tr('Apps', 'Appok'), d.apps.length),
           Wrap(spacing: 8, runSpacing: 8, children: [

@@ -208,9 +208,23 @@ class BlockPage extends StatelessWidget {
             sites: b.sites,
             rows: true,
             canRemove: !locked,
-            hint: tr('e.g. reddit.com/r/GTA6', 'pl. reddit.com/r/GTA6'),
+            hint: tr('e.g. reddit.com/r/movies', 'pl. reddit.com/r/movies'),
             fill: c.surfaceMid,
             onChanged: (s) => _change(context, b, (x) => x.sites = s),
+          )),
+      sect(tr('Allowed accounts', 'Engedélyezett fiókok'),
+          count: '${b.allow.length}',
+          text: locked
+              ? tr("Posts from these accounts don't get hidden. It's locked, so accounts can be removed but not added.",
+                  'Ezeknek a fiókoknak a posztjai nem lesznek elrejtve. Zárolva van, így fiókot törölhetsz, de nem adhatsz hozzá.')
+              : tr("Posts from these accounts don't get hidden.", 'Ezeknek a fiókoknak a posztjai nem lesznek elrejtve.'),
+          child: SiteEditor(
+            sites: b.allow,
+            accounts: true,
+            rows: true,
+            canAdd: !locked,
+            fill: c.surfaceMid,
+            onChanged: (s) => _change(context, b, (x) => x.allow = s),
           )),
       // mac/linux can still get apps via sync
       if (closesApps || b.apps.isNotEmpty)

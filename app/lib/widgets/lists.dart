@@ -209,13 +209,25 @@ class SubHead extends StatelessWidget {
   }
 }
 
-/// site input, normalised on add
+/// site input. [accounts] = allow list instead
 class SiteEditor extends StatefulWidget {
-  const SiteEditor({super.key, required this.sites, required this.onChanged, this.canRemove = true, this.rows = false, this.fill, this.hint});
+  const SiteEditor({
+    super.key,
+    required this.sites,
+    required this.onChanged,
+    this.canRemove = true,
+    this.canAdd = true,
+    this.rows = false,
+    this.fill,
+    this.hint,
+    this.accounts = false,
+  });
 
   final List<String> sites;
   final ValueChanged<List<String>> onChanged;
   final bool canRemove;
+  final bool canAdd;
+  final bool accounts;
 
   /// rows instead of chips
   final bool rows;
@@ -241,10 +253,13 @@ class _SiteEditorState extends State<SiteEditor> {
     final added = <String>[];
     final have = {for (final s in widget.sites) s.toLowerCase()};
     for (final part in text.split(RegExp(r'[,\s]+')).where((p) => p.isNotEmpty)) {
-      final s = SiteRule.normalize(part);
+      final s = widget.accounts ? AccountRule.normalize(part) : SiteRule.normalize(part);
       if (s == null) {
-        setState(() => _error = tr("\"$part\" doesn't look like a site. Try something like reddit.com or reddit.com/r/GTA6.",
-            '„$part” nem tűnik oldalnak. Próbáld így: reddit.com vagy reddit.com/r/GTA6.'));
+        setState(() => _error = widget.accounts
+            ? tr("\"$part\" doesn't look like an account. Try x.com/name, youtube.com/@name or @name.",
+                '„$part” nem tűnik fióknak. Próbáld így: x.com/név, youtube.com/@név vagy @név.')
+            : tr("\"$part\" doesn't look like a site. Try something like reddit.com or reddit.com/r/movies.",
+                '„$part” nem tűnik oldalnak. Próbáld így: reddit.com vagy reddit.com/r/movies.'));
         return;
       }
       if (have.add(s.toLowerCase())) added.add(s);
@@ -263,16 +278,17 @@ class _SiteEditorState extends State<SiteEditor> {
     void remove(String s) => widget.onChanged([...list]..remove(s));
     final more = _all ? tr('Show fewer', 'Kevesebb') : tr('Show all ${list.length}', 'Mind a ${list.length}');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      NlField(
-        label: tr('Add a site', 'Oldal hozzáadása'),
-        icon: Symbols.add_rounded,
-        hint: widget.hint ?? tr('e.g. gtaforums.com', 'pl. gtaforums.com'),
-        controller: _ctl,
-        onSubmitted: _add,
-        fill: widget.fill,
-      ),
+      if (widget.canAdd)
+        NlField(
+          label: widget.accounts ? tr('Add an account', 'Fiók hozzáadása') : tr('Add a site', 'Oldal hozzáadása'),
+          icon: Symbols.add_rounded,
+          hint: widget.hint ?? (widget.accounts ? tr('e.g. x.com/username or @username', 'pl. x.com/username vagy @username') : tr('e.g. tiktok.com', 'pl. tiktok.com')),
+          controller: _ctl,
+          onSubmitted: _add,
+          fill: widget.fill,
+        ),
       if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: body(14, color: c.error))),
-      if (list.isNotEmpty) const SizedBox(height: 12),
+      if (list.isNotEmpty && widget.canAdd) const SizedBox(height: 12),
       if (widget.rows)
         for (final (i, s) in shown.indexed)
           Container(
@@ -292,7 +308,7 @@ class _SiteEditorState extends State<SiteEditor> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(s, style: body(15, color: c.onSurface)),
-                  if (s.contains('/') && !s.contains('?'))
+                  if (!widget.accounts && s.contains('/') && !s.contains('?'))
                     Text(tr('and everything under it', 'és minden alatta'), style: body(13, color: c.onSurfaceVariant)),
                 ]),
               ),
