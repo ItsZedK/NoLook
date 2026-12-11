@@ -161,7 +161,9 @@ class Host {
           ? File(appPath.readAsStringSync().trim())
           : File('$home${Platform.pathSeparator}nolook${Platform.isWindows ? '.exe' : ''}');
       // update in progress, don't start (it restarts itself)
-      if (File('$home${Platform.pathSeparator}updating').existsSync()) return;
+      final marker = File('$home${Platform.pathSeparator}updating');
+      // old marker = dead update, start anyway
+      if (marker.existsSync() && DateTime.now().difference(marker.lastModifiedSync()) < const Duration(minutes: 2)) return;
       if (exe.existsSync()) await Process.start(exe.path, show ? const [] : const ['--hidden'], mode: ProcessStartMode.detached);
     }
   }
