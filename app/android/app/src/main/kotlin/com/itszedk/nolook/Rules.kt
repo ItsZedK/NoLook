@@ -15,6 +15,8 @@ class RuleBlock(
     /** package -> app name */
     val apps: Map<String, String>,
     val hide: Boolean,
+    /** lowercase allow list entries */
+    val allow: Set<String> = emptySet(),
 )
 
 /**
@@ -73,6 +75,7 @@ object Rules {
                 sites = b.optJSONArray("sites").strings().mapNotNull { SiteRule.parse(it) },
                 apps = apps,
                 hide = b.optString("matchMode") == "hide",
+                allow = b.optJSONArray("allow").strings().map { it.lowercase() }.toSet(),
             )
         }
         true
@@ -91,6 +94,11 @@ object Rules {
             b.sites.firstOrNull { it.matchesUrl(url) }?.let { return b to it }
         }
         return null
+    }
+
+    /** every matching block + matched words */
+    fun blocksForText(text: String): List<Pair<RuleBlock, List<String>>> = blocks.mapNotNull { b ->
+        if (!b.active || b.matcher.isEmpty) null else b.matcher.find(text).takeIf { it.isNotEmpty() }?.let { b to it }
     }
 
     /** first matching block + matched words */

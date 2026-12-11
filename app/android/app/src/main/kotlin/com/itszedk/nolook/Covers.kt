@@ -284,11 +284,15 @@ class Covers(private val service: AccessibilityService) {
                 // off screen is fine, on screen is not
                 if (Rect.intersects(b, screen) || b.bottom < -screen.height() || b.top > screen.height() * 2) continue
             }
-            val (block, matched) = Rules.blockForText(text) ?: continue
+            val found = Rules.blocksForText(text)
+            if (found.isEmpty()) continue
             val (box, list, video) = container(n, screen.height())
+            // allow list: skip blocks that allow whoever posted it
+            val authors = if (found.any { it.first.allow.isNotEmpty() }) authorsIn(video?.let { itemAt(n, it) } ?: box, app) else emptySet()
+            val (block, matched) = found.firstOrNull { (b, _) -> b.allow.none { it in authors } } ?: continue
             val fullScreen = video != null
             // cover mode: whole video
-            val r = if (video != null && Rules.coverVideos) Rect(video) else Rect().also { box.getBoundsInScreen(it) }
+            val r = if (video != null && Rules.coverVideos && app in videoFeeds) Rect(video) else Rect().also { box.getBoundsInScreen(it) }
             if (r.width() < dp(24f) || r.height() < dp(16f)) continue
             if (list != null) {
                 // off screen posts only within a screen of their list
@@ -347,6 +351,56 @@ class Covers(private val service: AccessibilityService) {
             depth++
         }
         return Triple(post ?: node, postList, null)
+    }
+
+    /** list item above [node] with these bounds, for videos */
+    private fun itemAt(node: AccessibilityNodeInfo, bounds: Rect): AccessibilityNodeInfo {
+        var p: AccessibilityNodeInfo? = node
+        val r = Rect()
+        while (p != null) {
+            p.getBoundsInScreen(r)
+            if (r == bounds) return p
+            p = p.parent
+        }
+        return node
+    }
+
+    /**
+     * @handles in a post, for the allow list. mentions dont count
+     */
+    private fun authorsIn(post: AccessibilityNodeInfo, app: String): Set<String> {
+        val out = mutableSetOf<String>()
+        val stack = ArrayDeque<AccessibilityNodeInfo>().apply { add(post) }
+        var seen = 0
+        while (stack.isNotEmpty() && seen < 200) {
+            val n = stack.removeLast()
+            seen++
+            for (i in 0 until n.childCount) n.getChild(i)?.let { stack.add(it) }
+            for (raw in listOfNotNull(n.text, n.contentDescription)) {
+                val t = raw.toString().trim().lowercase()
+                handle.matchEntire(t)?.let { m -> out.addAll(keysFor(m.groupValues[1], app)) }
+                redditUser.matchEntire(t)?.let { m -> out.add("reddit.com/user/${m.groupValues[1]}"); out.add("@${m.groupValues[1]}") }
+                subreddit.matchEntire(t)?.let { m -> out.add("reddit.com/r/${m.groupValues[1]}") }
+            }
+        }
+        return out
+    }
+
+    private val handle = Regex("@([\\p{L}\\p{N}_.]{1,64})")
+    private val redditUser = Regex("u/([a-z0-9_\\-]{2,32})")
+    private val subreddit = Regex("r/([a-z0-9_\\-]{2,32})")
+
+    /** @name + the site version, browsers get all of them */
+    private fun keysFor(name: String, app: String): List<String> {
+        val sites = when {
+            app == "com.twitter.android" -> listOf("x.com/$name")
+            app == "com.google.android.youtube" -> listOf("youtube.com/@$name")
+            app == "com.zhiliaoapp.musically" || app == "com.ss.android.ugc.trill" -> listOf("tiktok.com/@$name")
+            app == "com.instagram.android" -> listOf("instagram.com/$name")
+            app == "com.instagram.barcelona" -> listOf("threads.net/@$name", "threads.com/@$name")
+            else -> listOf("x.com/$name", "youtube.com/@$name", "tiktok.com/@$name", "instagram.com/$name")
+        }
+        return listOf("@$name") + sites
     }
 
     // ---------- applying a scan (main thread) ----------
