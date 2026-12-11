@@ -131,6 +131,9 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+      # windows runner lost unzip, flutter-action wants it
+      - name: Install unzip
+        run: command -v unzip || choco install unzip -y --no-progress
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
