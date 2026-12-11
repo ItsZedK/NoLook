@@ -1,6 +1,7 @@
 // toolbar popup. without the app it edits local blocks (local.ts)
 import { setHtml } from './dom';
 import { type LocalBlock, type Preset, emptyBlock, fromPreset, langOf, presets, summary } from './local';
+import { normalizeAccount } from './match';
 import type { Rules, Saved, SettingKey, TabInfo } from './types';
 import { stringsFor } from './strings';
 import { blockIcon, brandmark, esc, icon, lockLineHtml, send } from './ui';
@@ -38,6 +39,7 @@ function openEditor(block: LocalBlock, isNew: boolean) {
 
 async function closeEditor() {
   draft = undefined;
+  badAccount = '';
   await chrome.storage.local.remove('draft');
   view = 'main';
   void render();
@@ -208,10 +210,15 @@ function cleanSite(v: string): string {
   return v.trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/$/, '');
 }
 
+/** last bad allow list entry */
+let badAccount = '';
+
 /** local block editor */
 function renderBlock(saved: Saved) {
   const t = stringsFor(saved.rules);
   const { block: b, isNew } = draft!;
+  b.allow ??= [];
+  const allow = b.allow;
   const chips = (list: string[], kind: string) =>
     list
       .map((v, i) => `<span class="chip ed">${esc(v)}<button class="x" data-kind="${kind}" data-i="${i}" title="${esc(t.remove)}">${icon('close', 14)}</button></span>`)
@@ -233,6 +240,11 @@ function renderBlock(saved: Saved) {
       <div class="lbl">${esc(t.sites)} <span class="cnt">${b.sites.length}</span></div>
       ${adder('add-site', t.addSite)}
       <div class="chips">${chips(b.sites, 'sites')}</div>
+      <div class="lbl">${esc(t.allowed)} <span class="cnt">${allow.length}</span></div>
+      ${adder('add-allow', t.addAllowed)}
+      ${badAccount ? `<div class="hint bad">${esc(t.notAccount(badAccount))}</div>` : ''}
+      <div class="chips">${chips(allow, 'allow')}</div>
+      <div class="hint">${esc(t.allowedHint)}</div>
       <div class="hint">${esc(t.appExtras)}</div>
     </div>
     <div class="pfoot stick"><button class="btn outlined" id="cancel">${esc(t.cancel)}</button><button class="btn filled" id="save">${esc(isNew ? t.create : t.save)}</button></div>`);
@@ -242,8 +254,19 @@ function renderBlock(saved: Saved) {
     b.name = name.value;
     keepDraft();
   });
-  const addFrom = (id: 'add-keyword' | 'add-site'): boolean => {
+  const addFrom = (id: 'add-keyword' | 'add-site' | 'add-allow'): boolean => {
     const input = document.getElementById(id) as HTMLInputElement;
+    if (id === 'add-allow') {
+      const raw = input.value.trim();
+      if (!raw) return false;
+      const account = normalizeAccount(raw);
+      badAccount = account ? '' : raw;
+      if (!account) return false;
+      input.value = '';
+      if (allow.some((y) => y.toLowerCase() === account.toLowerCase())) return false;
+      allow.unshift(account);
+      return true;
+    }
     const key = id === 'add-keyword' ? 'keywords' : 'sites';
     const v = key === 'sites' ? cleanSite(input.value) : input.value.trim();
     input.value = '';
@@ -251,12 +274,16 @@ function renderBlock(saved: Saved) {
     b[key].unshift(v);
     return true;
   };
-  for (const id of ['add-keyword', 'add-site'] as const) {
+  for (const id of ['add-keyword', 'add-site', 'add-allow'] as const) {
     const again = () => {
+      const typed = (document.getElementById(id) as HTMLInputElement).value;
       addFrom(id);
       keepDraft();
       renderBlock(saved);
-      document.getElementById(id)?.focus();
+      const input = document.getElementById(id) as HTMLInputElement | null;
+      // keep a bad account in the box to fix it
+      if (input && id === 'add-allow' && badAccount) input.value = typed;
+      input?.focus();
     };
     document.getElementById(id)!.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') again();
@@ -265,8 +292,8 @@ function renderBlock(saved: Saved) {
   }
   app.querySelectorAll<HTMLButtonElement>('.x').forEach((btn) =>
     btn.addEventListener('click', () => {
-      const kind = btn.dataset.kind as 'keywords' | 'sites';
-      b[kind].splice(Number(btn.dataset.i), 1);
+      const kind = btn.dataset.kind as 'keywords' | 'sites' | 'allow';
+      (kind === 'allow' ? allow : b[kind]).splice(Number(btn.dataset.i), 1);
       keepDraft();
       renderBlock(saved);
     }),
@@ -275,6 +302,7 @@ function renderBlock(saved: Saved) {
     // include unsubmitted input
     addFrom('add-keyword');
     addFrom('add-site');
+    addFrom('add-allow');
     b.name = b.name.trim() || t.newBlock;
     const { local } = (await chrome.storage.local.get('local')) as Saved;
     if (local) {

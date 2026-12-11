@@ -14,6 +14,8 @@ export interface LocalBlock {
   spoilerWords: string[];
   topicWords: string[];
   sites: string[];
+  /** old saves dont have it */
+  allow?: string[];
 }
 
 export interface LocalData {
@@ -57,11 +59,12 @@ export function fromPreset(p: Preset, lang: Lang): LocalBlock {
     spoilerWords: [...p.spoilerWords],
     topicWords: [...p.topicWords],
     sites: [...p.sites],
+    allow: [],
   };
 }
 
 export function emptyBlock(): LocalBlock {
-  return { id: newId(), name: '', color: 'grey', iconText: null, on: true, keywords: [], spoilerWords: [], topicWords: [], sites: [] };
+  return { id: newId(), name: '', color: 'grey', iconText: null, on: true, keywords: [], spoilerWords: [], topicWords: [], sites: [], allow: [] };
 }
 
 /** "37 keywords, 11 sites" */
@@ -93,6 +96,7 @@ export function localRules(d: LocalData): Rules {
       spoilerWords: b.spoilerWords,
       topicWords: b.topicWords,
       sites: b.sites,
+      allow: b.allow ?? [],
       matchMode: 'blur',
     })),
   };

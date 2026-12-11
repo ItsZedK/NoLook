@@ -1,7 +1,7 @@
 // finds matches and blurs the containing post
 // DOM api not html strings, for Trusted Types sites (youtube)
 import { hiddenIcon } from './icons.gen';
-import { BlockMatcher } from './match';
+import { BlockMatcher, accountAllowed, normalizeAccount } from './match';
 import { stringsFor, type Strings } from './strings';
 import type { RuleBlock, Rules, Saved } from './types';
 
@@ -125,11 +125,74 @@ function checkPiece(text: string, at: Element) {
       if (k.length) hits = [...hits, { block: a.block, keywords: k }];
     }
   }
+  hits = notAllowed(hits, c);
   if (!hits.length) return;
   hide(c, hits);
   // tiktok: blur the caption too, one Show for both
   const layer = isTikTok ? at.closest<HTMLElement>(TIKTOK_LAYER) : null;
   if (layer && layer !== c && !layer.closest('[data-nl-hidden], [data-nl-revealed]')) cover(layer, [], undefined, true);
+}
+
+/** drop blocks that allow the author */
+function notAllowed(hits: Hit[], c: Element): Hit[] {
+  if (!hits.some((h) => h.block.allow?.length)) return hits;
+  const authors = authorsOf(c);
+  return authors.length ? hits.filter((h) => !accountAllowed(h.block.allow, authors)) : hits;
+}
+
+const host = location.hostname.replace(/^(www|m|mobile|old|new)\./, '');
+const isX = /^(x|twitter)\.com$/.test(host);
+const isReddit = /(^|\.)reddit\.com$/.test(host);
+/** first profile link = author on these */
+const firstLinkSites = /^(instagram\.com|facebook\.com|threads\.net|threads\.com)$/;
+
+/**
+ * who posted it, for the allow list. only where we can tell
+ */
+function authorsOf(c: Element): string[] {
+  const out: string[] = [];
+  const addPath = (path: string | null | undefined) => {
+    if (!path) return;
+    let url: URL;
+    try {
+      url = new URL(path, location.href);
+    } catch {
+      return;
+    }
+    const account = normalizeAccount(url.hostname + url.pathname);
+    if (!account) return;
+    out.push(account);
+    // @name works anywhere, not for channel ids or subs
+    const name = /^[^/]+\/(?:@|user\/)?([^/]+)$/.exec(account)?.[1];
+    if (name) out.push('@' + name);
+  };
+  if (isX) {
+    // first one is the poster
+    addPath(c.querySelector('[data-testid="User-Name"] a[href^="/"]')?.getAttribute('href'));
+  } else if (isYouTube) {
+    if (c === playerBox() || isVideoItself(c as HTMLElement)) {
+      addPath(document.querySelector('ytd-watch-metadata ytd-channel-name a, ytd-video-owner-renderer a[href]')?.getAttribute('href'));
+    } else {
+      addPath(c.querySelector('a[href^="/@"], a[href^="/channel/"]')?.getAttribute('href'));
+    }
+    // channel page = all theirs
+    addPath(/^\/(@[^/]+|channel\/[^/]+)/.exec(location.pathname)?.[0]);
+  } else if (isReddit) {
+    const post = c.closest('shreddit-post, shreddit-comment') ?? c.querySelector('shreddit-post, shreddit-comment');
+    const author = post?.getAttribute('author');
+    if (author) addPath(`/user/${author}`);
+    const sub = post?.getAttribute('subreddit-prefixed-name') ?? /^\/r\/[^/]+/.exec(location.pathname)?.[0].slice(1);
+    if (sub) addPath(`/${sub}`);
+  } else if (isTikTok) {
+    addPath(c.querySelector('a[href*="/@"]')?.getAttribute('href') ?? /^\/@[^/]+/.exec(location.pathname)?.[0]);
+  } else if (firstLinkSites.test(host)) {
+    for (const a of c.querySelectorAll('a[href]')) {
+      const before = out.length;
+      addPath(a.getAttribute('href'));
+      if (out.length > before) break;
+    }
+  }
+  return out;
 }
 
 /** text + aria/alt labels */
@@ -409,7 +472,7 @@ function recheck() {
       box.removeAttribute('data-nl-revealed');
       box.removeAttribute('data-nl-sig');
       scan(box);
-    } else if (matchAll(ownText(box)).length) {
+    } else if (notAllowed(matchAll(ownText(box)), box).length) {
       box.setAttribute('data-nl-sig', now);
     } else {
       uncover(box);
@@ -623,7 +686,7 @@ void chrome.storage.local.get('rules').then((s: Saved) => {
 chrome.storage.onChanged.addListener((changes) => {
   if (!changes.rules) return;
   const key = () =>
-    JSON.stringify([active.map((a) => [a.block.id, a.block.keywords, a.block.spoilerWords, a.block.topicWords, a.block.matchMode]), settings]);
+    JSON.stringify([active.map((a) => [a.block.id, a.block.keywords, a.block.spoilerWords, a.block.topicWords, a.block.allow, a.block.matchMode]), settings]);
   const before = key();
   load(changes.rules.newValue as Rules | undefined);
   if (before === key()) return;

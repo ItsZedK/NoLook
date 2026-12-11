@@ -18,6 +18,8 @@ export interface RuleBlock {
   spoilerWords?: string[];
   topicWords?: string[];
   sites: string[];
+  /** accounts this block leaves alone, see normalizeAccount */
+  allow?: string[];
   matchMode: 'blur' | 'hide';
 }
 

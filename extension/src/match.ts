@@ -14,6 +14,50 @@ export function normalizeSite(input: string): string | null {
   return host + (slash === -1 ? '' : s.slice(slash));
 }
 
+/** not accounts */
+const NOT_ACCOUNTS = new Set([
+  'home', 'search', 'explore', 'i', 'settings', 'notifications', 'messages', 'hashtag', 'watch', 'shorts', 'results',
+  'feed', 'p', 'reel', 'reels', 'stories', 'status', 'share', 'intent', 'login', 'about', 'help', 'tv', 'live',
+]);
+
+/** same as dart AccountRule.normalize */
+export function normalizeAccount(input: string): string | null {
+  const s = input.trim();
+  if (!s || s.includes(' ')) return null;
+  const handle = /^@([\p{L}\p{N}_.\-]{1,64})$/u.exec(s);
+  if (handle) return '@' + handle[1];
+  const short = /^\/?([uUrR])\/([A-Za-z0-9_\-]{2,32})$/.exec(s);
+  if (short) return `reddit.com/${short[1].toLowerCase() === 'u' ? 'user' : 'r'}/${short[2]}`;
+  const site = normalizeSite(s);
+  if (!site) return null;
+  const slash = site.search(/[/?]/);
+  if (slash === -1) return null;
+  let host = site.slice(0, slash).replace(/^(m|mobile|old|new)\./, '');
+  if (host === 'twitter.com') host = 'x.com';
+  const segs = site.slice(slash).split(/[/?#&=]/).filter((p) => p.length > 0);
+  if (!segs.length) return null;
+  const first = segs[0].toLowerCase();
+  switch (host) {
+    case 'youtube.com':
+      if (first.startsWith('@')) return `${host}/${segs[0]}`;
+      return ['channel', 'c', 'user'].includes(first) && segs.length > 1 ? `${host}/${first}/${segs[1]}` : null;
+    case 'reddit.com':
+      if ((first === 'u' || first === 'user') && segs.length > 1) return `${host}/user/${segs[1]}`;
+      return first === 'r' && segs.length > 1 ? `${host}/r/${segs[1]}` : null;
+    case 'tiktok.com':
+      return first.startsWith('@') ? `${host}/${segs[0]}` : null;
+    default:
+      return NOT_ACCOUNTS.has(first) ? null : `${host}/${segs[0]}`;
+  }
+}
+
+/** authors = whoever posted it */
+export function accountAllowed(entries: readonly string[] | undefined, authors: readonly string[]): boolean {
+  if (!entries?.length || !authors.length) return false;
+  const keys = new Set(authors.map((a) => a.toLowerCase()));
+  return entries.some((e) => keys.has(e.toLowerCase()));
+}
+
 export class SiteRule {
   private constructor(
     readonly text: string,
