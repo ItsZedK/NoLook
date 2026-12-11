@@ -170,7 +170,13 @@ function authorsOf(c: Element): string[] {
     // first one is the poster
     addPath(c.querySelector('[data-testid="User-Name"] a[href^="/"]')?.getAttribute('href'));
   } else if (isYouTube) {
-    if (c === playerBox() || isVideoItself(c as HTMLElement)) {
+    const preview = c.closest('ytd-video-preview') ?? c.querySelector('ytd-video-preview');
+    if (preview) {
+      // preview isnt in the card, find the card
+      const id = /[?&]v=([\w-]+)/.exec(preview.querySelector('a[href*="v="]')?.getAttribute('href') ?? '')?.[1];
+      const card = id ? [...document.querySelectorAll(`a[href*="v=${id}"]`)].find((a) => !a.closest('ytd-video-preview'))?.closest(SITE_CONTAINERS) : null;
+      addPath(card?.querySelector('a[href^="/@"], a[href^="/channel/"]')?.getAttribute('href'));
+    } else if (c === playerBox() || isVideoItself(c as HTMLElement)) {
       addPath(document.querySelector('ytd-watch-metadata ytd-channel-name a, ytd-video-owner-renderer a[href]')?.getAttribute('href'));
     } else {
       addPath(c.querySelector('a[href^="/@"], a[href^="/channel/"]')?.getAttribute('href'));
