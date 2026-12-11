@@ -52,6 +52,20 @@ const SITE_CONTAINERS = [
   'ytd-comment-thread-renderer',
   'ytd-notification-renderer',
   'ytd-watch-metadata',
+  // m.youtube.com, whole card or the preview pokes out
+  'ytm-video-with-context-renderer',
+  'ytm-compact-video-renderer',
+  'ytm-rich-item-renderer',
+  'ytm-reel-item-renderer',
+  'ytm-video-card-renderer',
+  'ytm-compact-playlist-renderer',
+  'ytm-compact-radio-renderer',
+  'ytm-playlist-video-renderer',
+  'ytm-backstage-post-thread-renderer',
+  'ytm-post-renderer',
+  'ytm-comment-renderer',
+  'ytm-comment-thread-renderer',
+  'ytm-slim-video-metadata-section-renderer',
   // yt player overlays
   '.ytp-videowall-still',
   '.ytp-ce-element',
@@ -178,6 +192,9 @@ function authorsOf(c: Element): string[] {
       addPath(card?.querySelector('a[href^="/@"], a[href^="/channel/"]')?.getAttribute('href'));
     } else if (c === playerBox() || isVideoItself(c as HTMLElement)) {
       addPath(document.querySelector('ytd-watch-metadata ytd-channel-name a, ytd-video-owner-renderer a[href]')?.getAttribute('href'));
+      // m.youtube just has the @handle as text
+      const handle = [...document.querySelectorAll('ytm-slim-video-metadata-section-renderer span')].find((e) => /^@[\w.-]+$/.test(e.textContent?.trim() ?? ''));
+      if (handle) addPath('/' + handle.textContent!.trim());
     } else {
       addPath(c.querySelector('a[href^="/@"], a[href^="/channel/"]')?.getAttribute('href'));
     }
@@ -257,7 +274,7 @@ function containerFor(node: Element): HTMLElement | null {
   if (isYouTube) {
     const player = node.closest('#movie_player');
     if (player && !node.closest('.ytp-videowall-still, .ytp-ce-element, .ytp-autonav-endscreen-upnext-container')) {
-      return playerBox() ?? (player as HTMLElement);
+      return playerBox() ?? player.closest<HTMLElement>(SITE_CONTAINERS) ?? (player as HTMLElement);
     }
   }
   if (isTikTok && node.closest(TIKTOK_LAYER)) {
@@ -490,14 +507,19 @@ function recheck() {
 
 /** yt watch player */
 function playerBox(): HTMLElement | null {
-  return document.querySelector<HTMLElement>('ytd-watch-flexy #player, ytd-watch-flexy #player-container-outer, ytd-watch-flexy #player-container');
+  return (
+    document.querySelector<HTMLElement>('ytd-watch-flexy #player, ytd-watch-flexy #player-container-outer, ytd-watch-flexy #player-container') ??
+    // m.youtube, only on the watch page
+    (location.pathname === '/watch' ? document.querySelector<HTMLElement>('#player-container-id') : null)
+  );
 }
+
 
 function isVideoItself(target: HTMLElement): boolean {
   return (
     target === playerBox() ||
-    !!target.closest('ytd-watch-metadata, ytd-watch-flexy #below > .box, ytd-watch-flexy #above-the-fold') ||
-    !!target.querySelector('ytd-watch-metadata, #above-the-fold')
+    !!target.closest('ytd-watch-metadata, ytd-watch-flexy #below > .box, ytd-watch-flexy #above-the-fold, ytm-slim-video-metadata-section-renderer') ||
+    !!target.querySelector('ytd-watch-metadata, #above-the-fold, ytm-slim-video-metadata-section-renderer')
   );
 }
 
@@ -520,11 +542,14 @@ function pauseVideo() {
   });
 }
 
-// autoplay, keep it paused
-document.addEventListener('play', (e) => {
+// keep it paused. timeupdate too, m.youtube is sneaky
+const keepPaused = (e: Event) => {
   if (!(e.target instanceof HTMLVideoElement)) return;
   if (playerKeepPaused || e.target.closest('[data-nl-hidden]')) stopVideo(e.target);
-}, true);
+};
+document.addEventListener('play', keepPaused, true);
+document.addEventListener('timeupdate', keepPaused, true);
+
 
 // yt spa nav, reset
 document.addEventListener('yt-navigate-finish', () => {
