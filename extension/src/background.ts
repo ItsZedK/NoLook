@@ -33,9 +33,12 @@ async function save(patch: Saved) {
   await chrome.storage.local.set(patch);
 }
 
+// firefox android cant run the helper
+const noApp = /Android/i.test(navigator.userAgent) || typeof chrome.runtime.connectNative !== 'function';
+
 function connect() {
   clearTimeout(retry);
-  if (port) return;
+  if (port || noApp) return;
   try {
     port = chrome.runtime.connectNative(HOST);
   } catch (e) {

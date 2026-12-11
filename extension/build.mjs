@@ -43,7 +43,7 @@ const targets = {
     ...base,
     background: { scripts: ['background.js'] },
     // amo data collection: none
-    browser_specific_settings: { gecko: { id: 'nolook@itszedk.com', strict_min_version: '140.0', data_collection_permissions: { required: ['none'] } } },
+    browser_specific_settings: { gecko: { id: 'nolook@itszedk.com', strict_min_version: '140.0', data_collection_permissions: { required: ['none'] } }, gecko_android: { strict_min_version: '142.0' } },
   },
 };
 

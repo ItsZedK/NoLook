@@ -10,6 +10,10 @@ const app = document.getElementById('app')!;
 
 const appUrl = 'https://nolook.itszedk.com';
 
+// firefox android, no app there
+const onPhone = /Android/i.test(navigator.userAgent);
+if (onPhone) document.documentElement.classList.add('phone');
+
 /**
  * main, settings, and (no app) chooser + editor
  */
@@ -115,7 +119,7 @@ async function render() {
       : `<div class="problem"><b>${esc(t.notConnected)}</b>${esc(t.notConnectedText)}</div>`;
 
   const nudge =
-    local && !saved.nudgeHidden
+    local && !onPhone && !saved.nudgeHidden
       ? `<div class="nudge">
           <div class="nt">${icon('download', 20)}<b>${esc(t.getApp)}</b></div>
           <div class="ns">${esc(t.getAppText)}</div>
@@ -245,7 +249,7 @@ function renderBlock(saved: Saved) {
       ${badAccount ? `<div class="hint bad">${esc(t.notAccount(badAccount))}</div>` : ''}
       <div class="chips">${chips(allow, 'allow')}</div>
       <div class="hint">${esc(t.allowedHint)}</div>
-      <div class="hint">${esc(t.appExtras)}</div>
+      ${onPhone ? '' : `<div class="hint">${esc(t.appExtras)}</div>`}
     </div>
     <div class="pfoot stick"><button class="btn outlined" id="cancel">${esc(t.cancel)}</button><button class="btn filled" id="save">${esc(isNew ? t.create : t.save)}</button></div>`);
 
@@ -348,7 +352,7 @@ function renderSettings(saved: Saved) {
       <div class="set row"><div><div class="lbl">${esc(t.sayKeyword)}</div><div class="sub">${esc(t.sayKeywordSub)}</div></div>
         <button class="switch" role="switch" id="say" aria-checked="${value('sayKeyword', true)}"><span class="th"></span></button></div>
     </div>` : `<div class="note">${esc(t.settingsNeedApp)}</div>`}
-    <div class="pfoot"><button class="btn outlined has-ic" id="more">${icon(local ? 'download' : 'open_in_new', 18)}${esc(local ? t.getApp : t.moreSettings)}</button></div>`);
+    ${local && onPhone ? '' : `<div class="pfoot"><button class="btn outlined has-ic" id="more">${icon(local ? 'download' : 'open_in_new', 18)}${esc(local ? t.getApp : t.moreSettings)}</button></div>`}`);
 
   const change = (key: SettingKey, v: string | boolean) => {
     pending[key] = v;
@@ -368,7 +372,7 @@ function renderSettings(saved: Saved) {
     view = 'main';
     void render();
   });
-  document.getElementById('more')!.addEventListener('click', () =>
+  document.getElementById('more')?.addEventListener('click', () =>
     local
       ? void chrome.tabs.create({ url: appUrl }).then(() => window.close())
       : void send({ type: 'open', tab: 'settings' }).then(() => window.close()),
