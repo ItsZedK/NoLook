@@ -52,7 +52,7 @@ class SiteRule private constructor(val text: String, val host: String, val path:
 
 /** port of dart KeywordMatcher */
 class KeywordMatcher(keywords: Iterable<String>) {
-    private val entries: List<Pair<String, Pattern>> = keywords.map { it.trim() }.filter { it.isNotEmpty() }.distinct().map {
+    private val entries: List<Pair<String, Pattern>> = keywords.map { it.trim() }.filter { it.replace("*", "").isNotBlank() }.distinct().map {
         it to Pattern.compile(patternFor(it), Pattern.CASE_INSENSITIVE or Pattern.UNICODE_CASE)
     }
 
@@ -62,10 +62,18 @@ class KeywordMatcher(keywords: Iterable<String>) {
         private val special = Regex("[\\\\^$.|?*+()\\[\\]{}]")
 
         fun patternFor(keyword: String): String {
-            val parts = keyword.trim().replace('’', '\'').split(Regex("[\\s\\-_]+")).filter { it.isNotEmpty() }.map { p ->
+            var k = keyword.trim().replace('’', '\'')
+            val anyEnding = k.endsWith("*")
+            k = k.trimEnd('*')
+            val parts = k.split(Regex("[\\s\\-_]+")).filter { it.isNotEmpty() }.map { p ->
                 p.replace(special) { "\\" + it.value }.replace("'", "['’]")
+            }.toMutableList()
+            if (!anyEnding || parts.isEmpty()) {
+                return "(?<![\\p{L}\\p{N}])" + parts.joinToString("[\\s\\-_.]*") + "(?:['’]s|s|es)?(?![\\p{L}\\p{N}])"
             }
-            return "(?<![\\p{L}\\p{N}])" + parts.joinToString("[\\s\\-_.]*") + "(?:['’]s|s|es)?(?![\\p{L}\\p{N}])"
+            // hungarian a/e thing before endings
+            parts[parts.size - 1] = parts.last().replace(Regex("([aAeE])$")) { m -> "[${m.value}${if (m.value in "aA") "á" else "é"}]" }
+            return "(?<![\\p{L}\\p{N}])" + parts.joinToString("[\\s\\-_.]*") + "[\\p{L}\\p{N}]*"
         }
     }
 

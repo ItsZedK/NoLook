@@ -228,6 +228,7 @@ function renderBlock(saved: Saved) {
       <div class="lbl">${esc(t.keywords)} <span class="cnt">${b.keywords.length}</span></div>
       ${adder('add-keyword', t.addKeyword)}
       <div class="chips">${chips(b.keywords, 'keywords')}</div>
+      <div class="hint">${esc(t.anyEnding)}</div>
       ${context ? `<div class="hint">${esc(t.contextWords(context))}</div>` : ''}
       <div class="lbl">${esc(t.sites)} <span class="cnt">${b.sites.length}</span></div>
       ${adder('add-site', t.addSite)}

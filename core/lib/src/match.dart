@@ -61,11 +61,12 @@ class SiteRule {
 
 /// keyword matching.
 ///
-/// case insensitive, word start, plural/possessive ok. spaces also match - _ or nothing
+/// case insensitive, word start, plurals ok. spaces match - _ or nothing
+/// * at the end = any ending
 class KeywordMatcher {
   KeywordMatcher(Iterable<String> keywords)
       : _entries = [
-          for (final k in keywords.map((k) => k.trim()).where((k) => k.isNotEmpty).toSet())
+          for (final k in keywords.map((k) => k.trim()).where((k) => k.replaceAll('*', '').trim().isNotEmpty).toSet())
             (k, RegExp(patternFor(k), caseSensitive: false, unicode: true)),
         ];
 
@@ -75,10 +76,18 @@ class KeywordMatcher {
 
   /// keep it js compatible
   static String patternFor(String keyword) {
-    final parts = keyword.trim().replaceAll('’', "'").split(RegExp(r'[\s\-_]+')).where((p) => p.isNotEmpty).map((p) {
-      return RegExp.escape(p).replaceAll("'", "['’]");
-    });
-    return r'(?<![\p{L}\p{N}])' + parts.join(r'[\s\-_.]*') + r"(?:['’]s|s|es)?(?![\p{L}\p{N}])";
+    var k = keyword.trim().replaceAll('’', "'");
+    final anyEnding = k.endsWith('*');
+    k = k.replaceAll(RegExp(r'\*+$'), '');
+    final parts = [
+      for (final p in k.split(RegExp(r'[\s\-_]+')).where((p) => p.isNotEmpty)) RegExp.escape(p).replaceAll("'", "['’]"),
+    ];
+    if (!anyEnding || parts.isEmpty) {
+      return r'(?<![\p{L}\p{N}])' + parts.join(r'[\s\-_.]*') + r"(?:['’]s|s|es)?(?![\p{L}\p{N}])";
+    }
+    // hungarian a/e thing before endings
+    parts.last = parts.last.replaceFirstMapped(RegExp(r'([aAeE])$'), (m) => '[${m[1]}${'aA'.contains(m[1]!) ? 'á' : 'é'}]');
+    return r'(?<![\p{L}\p{N}])' + parts.join(r'[\s\-_.]*') + r'[\p{L}\p{N}]*';
   }
 
   List<String> find(String text) => [

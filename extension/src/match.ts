@@ -65,13 +65,19 @@ export class SiteRule {
 
 /** same as dart patternFor */
 export function keywordPattern(keyword: string): string {
-  const parts = keyword
-    .trim()
-    .replace(/\u2019/g, "'")
+  let k = keyword.trim().replace(/\u2019/g, "'");
+  const anyEnding = k.endsWith('*');
+  k = k.replace(/\*+$/, '');
+  const parts = k
     .split(/[\s\-_]+/)
     .filter((p) => p.length > 0)
     .map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['\u2019]"));
-  return '(?<![\\p{L}\\p{N}])' + parts.join('[\\s\\-_.]*') + "(?:['\u2019]s|s|es)?(?![\\p{L}\\p{N}])";
+  if (!anyEnding || !parts.length) {
+    return '(?<![\\p{L}\\p{N}])' + parts.join('[\\s\\-_.]*') + "(?:['\u2019]s|s|es)?(?![\\p{L}\\p{N}])";
+  }
+  // hungarian a/e thing before endings
+  parts[parts.length - 1] = parts[parts.length - 1].replace(/([aAeE])$/, (_, v: string) => `[${v}${'aA'.includes(v) ? 'á' : 'é'}]`);
+  return '(?<![\\p{L}\\p{N}])' + parts.join('[\\s\\-_.]*') + '[\\p{L}\\p{N}]*';
 }
 
 export class KeywordMatcher {
@@ -84,7 +90,7 @@ export class KeywordMatcher {
     this.entries = [];
     for (const raw of keywords) {
       const k = raw.trim();
-      if (!k || seen.has(k)) continue;
+      if (!k.replace(/\*/g, '').trim() || seen.has(k)) continue;
       seen.add(k);
       this.entries.push([k, new RegExp(keywordPattern(k), 'iu')]);
     }

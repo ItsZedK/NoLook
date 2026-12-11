@@ -102,6 +102,14 @@ class _WordsEditorState extends State<WordsEditor> {
         fill: widget.fill,
         onChanged: (k) => widget.onChanged(k, b.spoilerWords, b.topicWords),
       ),
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Text(
+          tr('Put * at the end to catch any ending, like spoil* for spoiler, spoilers and spoiled.',
+              'A végére tett * minden ragozott alakot elkap, például a spoiler* a spoilert és a spoilereket is.'),
+          style: body(13, color: c.onSurfaceVariant, height: 1.4),
+        ),
+      ),
       const SizedBox(height: 12),
       Material(
         color: c.surfaceHigh.withValues(alpha: .6),
