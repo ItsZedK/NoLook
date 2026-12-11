@@ -161,6 +161,7 @@ class BrowserRules {
                 'spoilerWords': b.spoilerWords,
                 'topicWords': b.topicWords,
                 'sites': b.sites,
+                'allow': b.allow,
                 // the extension ignores apps
                 'apps': [for (final a in b.apps) a.toJson()],
                 'matchMode': b.matchMode.name,

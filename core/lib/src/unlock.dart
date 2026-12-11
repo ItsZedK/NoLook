@@ -130,6 +130,10 @@ class Unlocker {
     if (removed([for (final a in before.apps) a.name], [for (final a in after.apps) a.name])) {
       problems.add(tr("Apps can't be removed while it's locked.", 'Zárolás alatt nem törölhetsz appot.'));
     }
+    final allowedBefore = {for (final a in before.allow) a.toLowerCase()};
+    if (after.allow.any((a) => !allowedBefore.contains(a.toLowerCase()))) {
+      problems.add(tr("Accounts can't be allowed while it's locked.", 'Zárolás alatt nem engedélyezhetsz fiókot.'));
+    }
     if (after.lock != before.lock) problems.add(tr("The lock type can't change while it's locked.", 'Zárolás alatt nem változhat a zárolás módja.'));
     if (before.lock == LockKind.untilDate &&
         (after.lockedUntil == null || after.lockedUntil!.isBefore(before.lockedUntil!))) {

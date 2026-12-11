@@ -69,6 +69,7 @@ class Block {
     List<String>? topicWords,
     List<String>? sites,
     List<AppRef>? apps,
+    List<String>? allow,
     this.enabled = true,
     this.schedule = const Schedule.always(),
     this.lock = LockKind.none,
@@ -91,6 +92,7 @@ class Block {
         topicWords = topicWords ?? [],
         sites = sites ?? [],
         apps = apps ?? [],
+        allow = allow ?? [],
         devices = devices ?? [],
         emergencyUses = emergencyUses ?? [],
         createdAt = createdAt ?? DateTime.now();
@@ -118,6 +120,9 @@ class Block {
 
   List<String> sites;
   List<AppRef> apps;
+
+  /// accounts this block leaves alone
+  List<String> allow;
 
   /// switch state, can still be paused/off schedule
   bool enabled;
@@ -190,6 +195,7 @@ class Block {
         'topicWords': topicWords,
         'sites': sites,
         'apps': [for (final a in apps) a.toJson()],
+        'allow': allow,
         'enabled': enabled,
         'schedule': schedule.toJson(),
         'lock': lock.name,
@@ -227,6 +233,7 @@ class Block {
       topicWords: strings(json['topicWords']),
       sites: strings(json['sites']),
       apps: [for (final a in (json['apps'] as List? ?? const [])) AppRef.fromJson((a as Map).cast())],
+      allow: strings(json['allow']),
       enabled: json['enabled'] as bool? ?? true,
       schedule: Schedule.fromJson((json['schedule'] as Map?)?.cast()),
       lock: pick(LockKind.values, json['lock'], LockKind.none),
